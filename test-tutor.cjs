@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const parser=require('./parser.js'),core=require('./tutor-core.js');
+const text='O1000\nG00 G18 G20 G99\nT0101\nG97 S1200 M03\nG00 X1.600 Z0.100\nG01 Z0.000 S1200 F0.010\nX1.300\nM30';
+const parsed=parser.parseProgram(text);const snap={parsed,text};
+assert.equal(parsed.halted,false);
+const info=core.lineInfo(snap,7,parser);assert(info.keys.includes('G1'));assert(info.modal);
+assert.match(core.offlineAnswer('G00 vs G01',info,snap,'beginner','explain'),/Rapid positioning[\s\S]*Linear feed/);
+assert.match(core.offlineAnswer('Is this safe?',info,snap,'beginner','explain'),/cannot certify/);
+assert(core.quizPool(snap,parser).some(q=>q.k==='G1'));
+const broken=parser.parseProgram(text.replace('Z0.000 S1200 F','Z0.000 F'));assert(broken.halted);const error=broken.diagnostics.find(d=>d.message.includes('first G01'));assert(error);assert.match(core.diagnosticHint(error),/two process values/);
+assert.equal(core.quizPool({parsed:parser.parseProgram('')},parser).length,0);
+console.log('Tutor core assertions passed.');
